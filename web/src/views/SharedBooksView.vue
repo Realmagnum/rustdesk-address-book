@@ -72,7 +72,7 @@ async function handleCreate() {
 
 async function handleShare(book: BookItem) {
   error.value = ''
-  const form = shareForms.value[book.guid]
+  const form = getShareForm(book.guid)
   if (!form.targetId) {
     error.value = 'Choose a user or group to share with'
     return
@@ -109,6 +109,25 @@ async function handleRemoveShare(book: BookItem, share: ShareItem) {
 const ruleLabel = (r: number) => (r === 1 ? 'Read' : r === 2 ? 'Read-write' : 'Admin')
 
 onMounted(load)
+
+function getShareForm(guid: string): {
+  targetType: 'user' | 'group'
+  targetId: string
+  rule: number
+} {
+  const existing = shareForms.value[guid]
+  if (existing) return existing
+
+  const form = {
+    targetType: 'user' as 'user' | 'group',
+    targetId: '',
+    rule: 2,
+  }
+
+  shareForms.value[guid] = form
+  return form
+}
+
 </script>
 
 <template>
@@ -186,18 +205,18 @@ onMounted(load)
       <!-- Add share -->
       <div class="flex gap-2 items-center">
         <select
-          v-model="shareForms[book.guid].targetType"
+          v-model="getShareForm(book.guid).targetType"
           class="px-2 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-rd-border bg-white dark:bg-rd-card-hover text-gray-900 dark:text-rd-text"
         >
           <option value="user">User</option>
           <option value="group">Group</option>
         </select>
         <select
-          v-model="shareForms[book.guid].targetId"
+          v-model="getShareForm(book.guid).targetId"
           class="flex-1 px-2 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-rd-border bg-white dark:bg-rd-card-hover text-gray-900 dark:text-rd-text"
         >
           <option value="" disabled>Select…</option>
-          <option v-if="shareForms[book.guid].targetType === 'user'" v-for="u in users" :key="u.id" :value="String(u.id)">
+          <option v-if="getShareForm(book.guid).targetType === 'user'"  v-for="u in users" :key="u.id" :value="String(u.id)">
             {{ u.username }}
           </option>
           <option v-else v-for="g in groups" :key="g.id" :value="String(g.id)">
@@ -205,7 +224,7 @@ onMounted(load)
           </option>
         </select>
         <select
-          v-model="shareForms[book.guid].rule"
+          v-model="getShareForm(book.guid).rule"
           class="px-2 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-rd-border bg-white dark:bg-rd-card-hover text-gray-900 dark:text-rd-text"
         >
           <option :value="1">Read</option>
