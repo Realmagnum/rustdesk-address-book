@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 
 const route = useRoute()
 const auth = useAuthStore()
+
+onMounted(() => {
+  void auth.refreshProfile()
+})
 
 const navItems = computed(() => {
   const items = [
@@ -78,17 +82,22 @@ function isActive(path: string) {
       </router-link>
     </nav>
 
-    <!-- User info -->
-    <div class="p-3 border-t border-gray-200 dark:border-rd-border">
+    <!-- User profile -->
+    <router-link
+      to="/profile"
+      title="Open profile and password settings"
+      class="block p-3 border-t border-gray-200 dark:border-rd-border hover:bg-gray-50 dark:hover:bg-rd-card-hover transition-colors cursor-pointer"
+      :class="route.path === '/profile' ? 'bg-gray-50 dark:bg-rd-card-hover' : ''"
+    >
       <div class="flex items-center px-3 py-2">
         <div class="w-8 h-8 rounded-full bg-rd-primary/20 flex items-center justify-center mr-3">
-          <span class="text-rd-primary text-xs font-bold">{{ auth.user?.name?.charAt(0)?.toUpperCase() || 'U' }}</span>
+          <span class="text-rd-primary text-xs font-bold">{{ (auth.user?.username || auth.user?.name)?.charAt(0)?.toUpperCase() || 'U' }}</span>
         </div>
         <div class="flex-1 min-w-0">
-          <p class="text-sm font-medium text-gray-900 dark:text-rd-text truncate">{{ auth.user?.name }}</p>
+          <p class="text-sm font-medium text-gray-900 dark:text-rd-text truncate">{{ auth.user?.username || auth.user?.name }}</p>
           <p class="text-xs text-gray-500 dark:text-rd-text-secondary">{{ auth.isAdmin ? 'Admin' : 'User' }}</p>
         </div>
       </div>
-    </div>
+    </router-link>
   </aside>
 </template>

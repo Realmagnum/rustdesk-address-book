@@ -1,0 +1,19 @@
+
+# Local secrets and deployment data
+.env
+.env.*
+!.env.example
+data/
+compose.address-book.yml
+
+# Build artifacts
+target/
+web/node_modules/
+web/dist/
+
+# Local backups
+*.backup
+*.backup-*
+
+# Git metadata
+.git/

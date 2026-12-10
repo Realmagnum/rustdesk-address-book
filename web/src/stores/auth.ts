@@ -17,6 +17,42 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = res.user
     localStorage.setItem('token', res.access_token)
     localStorage.setItem('user', JSON.stringify(res.user))
+    await refreshProfile()
+  }
+
+  function updateToken(newToken: string) {
+    token.value = newToken
+    localStorage.setItem('token', newToken)
+  }
+
+  async function refreshProfile() {
+    if (!token.value) return
+
+    try {
+      const profile = await authApi.getProfile()
+
+      if (user.value) {
+        user.value = {
+          ...user.value,
+          username: profile.username,
+        }
+
+        localStorage.setItem('user', JSON.stringify(user.value))
+      }
+    } catch (error) {
+      console.warn('Unable to refresh account profile', error)
+    }
+  }
+
+  function updateUsername(username: string) {
+    if (!user.value) return
+
+    user.value = {
+      ...user.value,
+      username,
+    }
+
+    localStorage.setItem('user', JSON.stringify(user.value))
   }
 
   async function logout() {
@@ -31,5 +67,5 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('user')
   }
 
-  return { token, user, isAuthenticated, isAdmin, login, logout }
+  return { token, user, isAuthenticated, isAdmin, login, logout, updateToken, refreshProfile, updateUsername }
 })
