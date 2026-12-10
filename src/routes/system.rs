@@ -255,6 +255,18 @@ async fn auto_add_device(
     Ok(())
 }
 
+/// Returns true when `last_online` is within the 90-second heartbeat window.
+/// Accepts SQLite's `CURRENT_TIMESTAMP` format (`YYYY-MM-DD HH:MM:SS`) as well as ISO-8601 (`T`).
+fn is_device_online(last_online: &str, now: chrono::NaiveDateTime) -> bool {
+    chrono::NaiveDateTime::parse_from_str(last_online, "%Y-%m-%d %H:%M:%S")
+        .or_else(|_| last_online.parse::<chrono::NaiveDateTime>())
+        .map(|t| {
+            let age = now.signed_duration_since(t).num_seconds();
+            (0..90).contains(&age)
+        })
+        .unwrap_or(false)
+}
+
 /// GET /api/devices — list registered devices with online status (auth required).
 async fn list_devices(
     State(state): State<AppState>,
@@ -271,15 +283,7 @@ async fn list_devices(
     let items: Vec<Value> = devices
         .into_iter()
         .map(|d| {
-	    let online = chrono::NaiveDateTime::parse_from_str(
-		&d.last_online,
-		"%Y-%m-%d %H:%M:%S",
-	    )
-		.map(|t| {
-		let age = now.signed_duration_since(t).num_seconds();
-		(0..90).contains(&age)
-		})
-                .unwrap_or(false);
+            let online = is_device_online(&d.last_online, now);
             json!({
                 "id": d.rustdesk_id,
                 "hostname": d.hostname,
@@ -354,5 +358,20 @@ mod tests {
         let links: i64 =
             sqlx::query_scalar("SELECT COUNT(*) FROM peer_tags").fetch_one(&pool).await.unwrap();
         assert_eq!(links, 1);
+    }
+
+    #[test]
+    fn device_online_parses_sqlite_and_iso_timestamps() {
+        let now = chrono::NaiveDateTime::parse_from_str(
+            "2026-12-10 12:00:00",
+            "%Y-%m-%d %H:%M:%S",
+        )
+        .unwrap();
+
+        assert!(is_device_online("2026-12-10 11:59:30", now));
+        assert!(!is_device_online("2026-12-10 11:58:30", now));
+        assert!(!is_device_online("2026-12-10 12:00:10", now));
+        assert!(is_device_online("2026-12-10T11:59:50", now));
+        assert!(!is_device_online("invalid-timestamp", now));
     }
 }

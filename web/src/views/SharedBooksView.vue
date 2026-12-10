@@ -39,14 +39,17 @@ async function load() {
       getUsers(),
       getGroups(),
     ])
-    books.value = booksRes.data.filter((b: BookItem) => !b.is_personal)
+    const nextBooks = booksRes.data.filter((b: BookItem) => !b.is_personal)
     users.value = usersRes.data
     groups.value = groupsRes.data
-    for (const b of books.value) {
+    const nextForms: Record<string, { targetType: 'user' | 'group'; targetId: string; rule: number }> = {}
+    for (const b of nextBooks) {
       const s = await getShares(b.guid)
       sharesMap.value[b.guid] = s.data
-      shareForms.value[b.guid] = { targetType: 'user', targetId: '', rule: 2 }
+      nextForms[b.guid] = { targetType: 'user', targetId: '', rule: 2 }
     }
+    shareForms.value = nextForms
+    books.value = nextBooks
   } catch (e: any) {
     error.value = e.message
   } finally {
@@ -72,8 +75,8 @@ async function handleCreate() {
 
 async function handleShare(book: BookItem) {
   error.value = ''
-  const form = getShareForm(book.guid)
-  if (!form.targetId) {
+  const form = shareForms.value[book.guid]
+  if (!form || !form.targetId) {
     error.value = 'Choose a user or group to share with'
     return
   }
@@ -109,25 +112,6 @@ async function handleRemoveShare(book: BookItem, share: ShareItem) {
 const ruleLabel = (r: number) => (r === 1 ? 'Read' : r === 2 ? 'Read-write' : 'Admin')
 
 onMounted(load)
-
-function getShareForm(guid: string): {
-  targetType: 'user' | 'group'
-  targetId: string
-  rule: number
-} {
-  const existing = shareForms.value[guid]
-  if (existing) return existing
-
-  const form = {
-    targetType: 'user' as 'user' | 'group',
-    targetId: '',
-    rule: 2,
-  }
-
-  shareForms.value[guid] = form
-  return form
-}
-
 </script>
 
 <template>
@@ -203,20 +187,20 @@ function getShareForm(guid: string): {
       </div>
 
       <!-- Add share -->
-      <div class="flex gap-2 items-center">
+      <div v-if="shareForms[book.guid]" class="flex gap-2 items-center">
         <select
-          v-model="getShareForm(book.guid).targetType"
+          v-model="shareForms[book.guid]!.targetType"
           class="px-2 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-rd-border bg-white dark:bg-rd-card-hover text-gray-900 dark:text-rd-text"
         >
           <option value="user">User</option>
           <option value="group">Group</option>
         </select>
         <select
-          v-model="getShareForm(book.guid).targetId"
+          v-model="shareForms[book.guid]!.targetId"
           class="flex-1 px-2 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-rd-border bg-white dark:bg-rd-card-hover text-gray-900 dark:text-rd-text"
         >
           <option value="" disabled>Select…</option>
-          <option v-if="getShareForm(book.guid).targetType === 'user'"  v-for="u in users" :key="u.id" :value="String(u.id)">
+          <option v-if="shareForms[book.guid]!.targetType === 'user'" v-for="u in users" :key="u.id" :value="String(u.id)">
             {{ u.username }}
           </option>
           <option v-else v-for="g in groups" :key="g.id" :value="String(g.id)">
@@ -224,7 +208,7 @@ function getShareForm(guid: string): {
           </option>
         </select>
         <select
-          v-model="getShareForm(book.guid).rule"
+          v-model="shareForms[book.guid]!.rule"
           class="px-2 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-rd-border bg-white dark:bg-rd-card-hover text-gray-900 dark:text-rd-text"
         >
           <option :value="1">Read</option>

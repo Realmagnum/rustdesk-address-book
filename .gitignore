@@ -4,22 +4,9 @@
 *.sqlite3-shm
 *.sqlite3-wal
 config.toml
-web/dist/
-web/node_modules/
-.claude/
-
-# Feds7 local deployment
 .env
 .env.*
 !.env.example
-compose.address-book.yml
-
-# Runtime data and build artifacts
-data/
-target/
-web/node_modules/
 web/dist/
-
-# Local backups
-*.backup
-*.backup-*
+web/node_modules/
+.claude/

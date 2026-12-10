@@ -20,5 +20,5 @@ pub fn api_router() -> Router<AppState> {
         .merge(system::routes())
         .merge(users::routes())
         .merge(groups::routes())
-	.merge(device_compat::routes())
+        .merge(device_compat::routes())
 }
